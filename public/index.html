@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>40 for 40</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0d0d0d; --bg2: #1a1a1a; --bg3: #252525; --border: #333;
+  --accent: #e8622a; --accent2: #f5a623; --done: #5dbd7e;
+  --text: #eee; --text2: #999; --text3: #666;
+}
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+h1, h2, h3, h4 { font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px; }
+code, .mono { font-family: 'DM Mono', monospace; }
+
+/* Layout */
+.app { display: flex; min-height: 100vh; }
+.main { flex: 1; padding: 24px 32px; overflow-y: auto; max-height: 100vh; }
+.sidebar { width: 320px; background: var(--bg2); border-left: 1px solid var(--border); padding: 24px; overflow-y: auto; max-height: 100vh; flex-shrink: 0; }
+@media (max-width: 900px) { .sidebar { display: none; } .main { padding: 16px; } }
+
+/* Header */
+.header { margin-bottom: 24px; }
+.header-top { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.header h1 { font-size: 3rem; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.header .subtitle { color: var(--text2); font-size: 0.9rem; }
+.header .save-status { margin-left: auto; font-size: 0.8rem; color: var(--text3); }
+.header .save-status.saving { color: var(--accent2); }
+.header .save-status.saved { color: var(--done); }
+.header .save-status.error { color: #e84040; }
+.stats-row { display: flex; align-items: center; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
+.stats-row .counter { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; color: var(--accent); }
+.progress-bar-wrap { flex: 1; min-width: 200px; height: 10px; background: var(--bg3); border-radius: 5px; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 5px; transition: width 0.4s; }
+
+/* Deadline */
+.deadline-bar { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.deadline-bar .label { font-family: 'DM Mono', monospace; font-size: 0.8rem; color: var(--text2); }
+.deadline-bar .days-left { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; color: var(--accent2); margin-left: auto; }
+.deadline-progress { flex: 1; min-width: 150px; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.deadline-progress-fill { height: 100%; background: var(--accent2); border-radius: 3px; transition: width 0.4s; }
+
+/* Filters */
+.filters { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+.filters button { background: var(--bg2); border: 1px solid var(--border); color: var(--text2); padding: 6px 16px; border-radius: 20px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; transition: all 0.2s; }
+.filters button:hover { border-color: var(--accent); color: var(--text); }
+.filters button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.filters .import-btn { margin-left: auto; background: transparent; border: 1px dashed var(--border); color: var(--text3); font-size: 0.8rem; }
+.filters .import-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+/* Goals grid */
+.goals-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.goal-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; cursor: pointer; transition: all 0.2s; position: relative; }
+.goal-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.goal-card.done { border-color: var(--done); }
+.goal-card .cat { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--text3); text-transform: uppercase; margin-bottom: 4px; }
+.goal-card .name { font-size: 0.95rem; font-weight: 500; margin-bottom: 10px; line-height: 1.3; }
+.goal-card.done .name { color: var(--done); }
+.goal-card .bar-wrap { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+.goal-card .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 3px; transition: width 0.3s; }
+.goal-card.done .bar-fill { background: var(--done); }
+.goal-card .tally-row { display: flex; align-items: center; justify-content: space-between; }
+.goal-card .tally { font-family: 'DM Mono', monospace; font-size: 0.85rem; color: var(--text2); }
+.goal-card .log-btn { background: var(--accent); color: #fff; border: none; padding: 4px 12px; border-radius: 14px; font-size: 0.8rem; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.2s; }
+.goal-card .log-btn:hover { background: #d4551f; }
+.goal-card .checkmark { position: absolute; top: 12px; right: 14px; color: var(--done); font-size: 1.2rem; }
+
+/* Modal */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; justify-content: center; align-items: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 28px; width: 90%; max-width: 480px; max-height: 85vh; overflow-y: auto; position: relative; }
+.modal .close-btn { position: absolute; top: 12px; right: 16px; background: none; border: none; color: var(--text3); font-size: 1.5rem; cursor: pointer; }
+.modal .close-btn:hover { color: var(--text); }
+.modal h2 { font-size: 1.8rem; margin-bottom: 4px; }
+.modal .modal-cat { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--text3); text-transform: uppercase; margin-bottom: 16px; }
+.modal .modal-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.modal .modal-progress .bar-wrap { flex: 1; height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.modal .modal-progress .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 4px; transition: width 0.3s; }
+.modal .modal-progress .tally { font-family: 'DM Mono', monospace; font-size: 0.9rem; color: var(--text2); white-space: nowrap; }
+.quick-adds { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.quick-adds button { background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-family: 'DM Mono', monospace; font-size: 0.9rem; transition: all 0.2s; }
+.quick-adds button:hover { background: var(--accent); border-color: var(--accent); }
+.custom-add { display: flex; gap: 8px; margin-bottom: 20px; }
+.custom-add input { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; font-family: 'DM Mono', monospace; font-size: 0.9rem; outline: none; }
+.custom-add input:focus { border-color: var(--accent); }
+.custom-add button { background: var(--accent); border: none; color: #fff; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; }
+.modal-actions { display: flex; gap: 8px; margin-bottom: 20px; }
+.modal-actions button { background: var(--bg3); border: 1px solid var(--border); color: var(--text3); padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-family: 'DM Sans', sans-serif; }
+.modal-actions button:hover { border-color: #e84040; color: #e84040; }
+.session-list { max-height: 200px; overflow-y: auto; }
+.session-list h4 { font-size: 1rem; color: var(--text2); margin-bottom: 8px; }
+.session-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--bg3); font-size: 0.85rem; }
+.session-item .amt { font-family: 'DM Mono', monospace; color: var(--accent2); }
+.session-item .ts { color: var(--text3); font-size: 0.75rem; }
+.session-item .del-btn { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 0.9rem; padding: 2px 6px; }
+.session-item .del-btn:hover { color: #e84040; }
+
+/* Sidebar */
+.sidebar h3 { font-size: 1.4rem; margin-bottom: 16px; color: var(--accent2); }
+.log-entry { padding: 10px 0; border-bottom: 1px solid var(--bg3); }
+.log-entry .log-name { font-size: 0.85rem; font-weight: 500; }
+.log-entry .log-detail { font-family: 'DM Mono', monospace; font-size: 0.8rem; color: var(--accent2); }
+.log-entry .log-time { font-size: 0.7rem; color: var(--text3); margin-top: 2px; }
+.sidebar-empty { color: var(--text3); font-size: 0.85rem; font-style: italic; }
+
+/* Import modal */
+.import-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; justify-content: center; align-items: center; }
+.import-overlay.open { display: flex; }
+.import-modal { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 28px; width: 90%; max-width: 440px; }
+.import-modal h2 { font-size: 1.6rem; margin-bottom: 12px; }
+.import-modal p { font-size: 0.85rem; color: var(--text2); margin-bottom: 12px; }
+.import-modal textarea { width: 100%; height: 100px; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px; border-radius: 8px; font-family: 'DM Mono', monospace; font-size: 0.8rem; resize: vertical; outline: none; }
+.import-modal textarea:focus { border-color: var(--accent); }
+.import-modal .btn-row { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+.import-modal .btn-row button { padding: 8px 18px; border-radius: 8px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; border: none; }
+.import-modal .btn-cancel { background: var(--bg3); color: var(--text2); }
+.import-modal .btn-import { background: var(--accent); color: #fff; }
+
+/* Confetti */
+.confetti-piece { position: fixed; width: 8px; height: 8px; border-radius: 50%; pointer-events: none; z-index: 300; animation: confetti-fall 1.2s ease-out forwards; }
+@keyframes confetti-fall {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(120px) scale(0.5); }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="main">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-top">
+        <h1>40 for 40</h1>
+        <span class="subtitle">Chris Berends · Signed 2/10/26 · For his Sister</span>
+        <span class="save-status" id="saveStatus"></span>
+      </div>
+      <div class="stats-row">
+        <span class="counter" id="goalCounter">0 / 40 Complete</span>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="goalBar" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- Deadline -->
+    <div class="deadline-bar">
+      <span class="label">Start: Feb 18, 2026</span>
+      <div class="deadline-progress"><div class="deadline-progress-fill" id="deadlineBar"></div></div>
+      <span class="label">Deadline: Jun 27, 2026</span>
+      <span class="days-left" id="daysLeft"></span>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <button class="active" data-filter="all">All</button>
+      <button data-filter="progress">In Progress</button>
+      <button data-filter="complete">Complete</button>
+      <button class="import-btn" id="importBtn">Load Save Code</button>
+    </div>
+
+    <!-- Goals grid -->
+    <div class="goals-grid" id="goalsGrid"></div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h3>Session Log</h3>
+    <div id="sidebarLog"><p class="sidebar-empty">No entries yet. Start logging!</p></div>
+  </div>
+</div>
+
+<!-- Goal modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="close-btn" id="modalClose">&times;</button>
+    <h2 id="modalTitle"></h2>
+    <div class="modal-cat" id="modalCat"></div>
+    <div class="modal-progress">
+      <div class="bar-wrap"><div class="bar-fill" id="modalBar"></div></div>
+      <span class="tally" id="modalTally"></span>
+    </div>
+    <div class="quick-adds" id="quickAdds"></div>
+    <div class="custom-add">
+      <input type="number" id="customInput" placeholder="Custom amount" min="0" step="any">
+      <button id="customAddBtn">Add</button>
+    </div>
+    <div class="modal-actions">
+      <button id="resetBtn">Reset to 0</button>
+    </div>
+    <div class="session-list">
+      <h4>Session History</h4>
+      <div id="sessionHistory"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Import modal -->
+<div class="import-overlay" id="importOverlay">
+  <div class="import-modal">
+    <h2>Load Save Code</h2>
+    <p>Paste your base64 save code from the old version to import your progress.</p>
+    <textarea id="importCode" placeholder="Paste save code here..."></textarea>
+    <div class="btn-row">
+      <button class="btn-cancel" id="importCancel">Cancel</button>
+      <button class="btn-import" id="importGo">Import</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Goals Data ──
+const GOALS = [
+  {id:1,name:"40 miles of hiking",category:"Cardio & Distance",unit:"mi",target:40},
+  {id:2,name:"40 miles of running",category:"Cardio & Distance",unit:"mi",target:40},
+  {id:3,name:"40 laps to the buoy",category:"Cardio & Distance",unit:"laps",target:40},
+  {id:4,name:"40 mph skiing",category:"Cardio & Distance",unit:"mph",target:40},
+  {id:5,name:"40 runs of skiing",category:"Cardio & Distance",unit:"runs",target:40},
+  {id:6,name:"40 minutes of yoga",category:"Cardio & Distance",unit:"min",target:40},
+  {id:7,name:"40 meter freestyle",category:"Swimming",unit:"m",target:40},
+  {id:8,name:"40 meter breaststroke",category:"Swimming",unit:"m",target:40},
+  {id:9,name:"40 meter backstroke",category:"Swimming",unit:"m",target:40},
+  {id:10,name:"40 pushups",category:"Bodyweight",unit:"reps",target:40},
+  {id:11,name:"40 pull-ups",category:"Bodyweight",unit:"reps",target:40},
+  {id:12,name:"40 burpees",category:"Bodyweight",unit:"reps",target:40},
+  {id:13,name:"40 squats",category:"Bodyweight",unit:"reps",target:40},
+  {id:14,name:"40 one leg behind squats",category:"Bodyweight",unit:"reps",target:40},
+  {id:15,name:"40 sumo squats",category:"Bodyweight",unit:"reps",target:40},
+  {id:16,name:"40 jumping jacks",category:"Bodyweight",unit:"reps",target:40},
+  {id:17,name:"40 situps",category:"Bodyweight",unit:"reps",target:40},
+  {id:18,name:"40 box jumps",category:"Bodyweight",unit:"reps",target:40},
+  {id:19,name:"40 sec side plank hold",category:"Core",unit:"sec",target:40},
+  {id:20,name:"40 second plank",category:"Core",unit:"sec",target:40},
+  {id:21,name:"40 second hollow hold",category:"Core",unit:"sec",target:40},
+  {id:22,name:"40 seconds double under",category:"Core",unit:"sec",target:40},
+  {id:23,name:"40 bicycles",category:"Core",unit:"reps",target:40},
+  {id:24,name:"40 bridge marches",category:"Core",unit:"reps",target:40},
+  {id:25,name:"40 Russian twists",category:"Core",unit:"reps",target:40},
+  {id:26,name:"40 kegels",category:"Core",unit:"reps",target:40},
+  {id:27,name:"40 KB swings (40# of course)",category:"Kettlebell",unit:"reps",target:40},
+  {id:28,name:"40 KB Turkish getups",category:"Kettlebell",unit:"reps",target:40},
+  {id:29,name:"40 KB snatches",category:"Kettlebell",unit:"reps",target:40},
+  {id:30,name:"40 KB clean and jerk",category:"Kettlebell",unit:"reps",target:40},
+  {id:31,name:"40 KB curls",category:"Kettlebell",unit:"reps",target:40},
+  {id:32,name:"40 KB thruster",category:"Kettlebell",unit:"reps",target:40},
+  {id:33,name:"40 KB overhead press",category:"Kettlebell",unit:"reps",target:40},
+  {id:34,name:"40 KB high pull",category:"Kettlebell",unit:"reps",target:40},
+  {id:35,name:"40 KB overhead row",category:"Kettlebell",unit:"reps",target:40},
+  {id:36,name:"40 KB suitcase pull",category:"Kettlebell",unit:"reps",target:40},
+  {id:37,name:"40 KB halos",category:"Kettlebell",unit:"reps",target:40},
+  {id:38,name:"40 KB one arm swing",category:"Kettlebell",unit:"reps",target:40},
+  {id:39,name:"40 shoulder press",category:"Kettlebell",unit:"reps",target:40},
+  {id:40,name:"40 Bear hugs or Kisses",category:"The Good Stuff",unit:"",target:40},
+];
+
+// ── State ──
+let state = {}; // { [goalId]: currentValue }
+let sessionLog = []; // [{ goalId, amount, timestamp }]
+let activeFilter = 'all';
+let activeGoalId = null;
+let saveTimer = null;
+
+// ── Init ──
+GOALS.forEach(g => { if (!(g.id in state)) state[g.id] = 0; });
+
+// ── Load from backend ──
+async function loadData() {
+  try {
+    const res = await fetch('/api/data');
+    const data = await res.json();
+    if (data.state) {
+      state = data.state;
+      GOALS.forEach(g => { if (!(g.id in state)) state[g.id] = 0; });
+    }
+    if (data.sessionLog) sessionLog = data.sessionLog;
+  } catch (e) {
+    console.error('Load failed:', e);
+  }
+  render();
+}
+
+// ── Save to backend (debounced) ──
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  showSaveStatus('saving');
+  saveTimer = setTimeout(async () => {
+    try {
+      const res = await fetch('/api/data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ state, sessionLog })
+      });
+      if (res.ok) showSaveStatus('saved');
+      else showSaveStatus('error');
+    } catch (e) {
+      showSaveStatus('error');
+    }
+  }, 2000);
+}
+
+function showSaveStatus(s) {
+  const el = document.getElementById('saveStatus');
+  el.className = 'save-status ' + s;
+  if (s === 'saving') el.textContent = 'Saving...';
+  else if (s === 'saved') el.textContent = 'Saved \u2713';
+  else el.textContent = 'Save failed';
+}
+
+// ── Deadline calc ──
+function updateDeadline() {
+  const start = new Date('2026-02-18');
+  const end = new Date('2026-06-27');
+  const now = new Date();
+  const totalDays = (end - start) / 86400000;
+  const elapsed = Math.max(0, (now - start) / 86400000);
+  const remaining = Math.max(0, Math.ceil((end - now) / 86400000));
+  const pct = Math.min(100, (elapsed / totalDays) * 100);
+  document.getElementById('deadlineBar').style.width = pct + '%';
+  document.getElementById('daysLeft').textContent = remaining + ' days left';
+}
+
+// ── Render ──
+function render() {
+  updateDeadline();
+  const completed = GOALS.filter(g => (state[g.id] || 0) >= g.target).length;
+  document.getElementById('goalCounter').textContent = completed + ' / 40 Complete';
+  document.getElementById('goalBar').style.width = (completed / 40 * 100) + '%';
+
+  const grid = document.getElementById('goalsGrid');
+  grid.innerHTML = '';
+
+  const filtered = GOALS.filter(g => {
+    const val = state[g.id] || 0;
+    const done = val >= g.target;
+    if (activeFilter === 'progress') return !done && val > 0;
+    if (activeFilter === 'complete') return done;
+    return true;
+  });
+
+  filtered.forEach(g => {
+    const val = state[g.id] || 0;
+    const done = val >= g.target;
+    const pct = Math.min(100, (val / g.target) * 100);
+    const card = document.createElement('div');
+    card.className = 'goal-card' + (done ? ' done' : '');
+    card.innerHTML = `
+      <div class="cat">${g.category}</div>
+      <div class="name">${g.name}</div>
+      ${done ? '<span class="checkmark">\u2713</span>' : ''}
+      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <div class="tally-row">
+        <span class="tally">${formatVal(val)} / ${g.target}${g.unit ? ' ' + g.unit : ''}</span>
+        <button class="log-btn" data-id="${g.id}">+ Log</button>
+      </div>
+    `;
+    card.addEventListener('click', (e) => {
+      if (!e.target.classList.contains('log-btn')) openModal(g.id);
+    });
+    card.querySelector('.log-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openModal(g.id);
+    });
+    grid.appendChild(card);
+  });
+
+  renderSidebar();
+}
+
+function formatVal(v) {
+  return Number.isInteger(v) ? v : v.toFixed(1);
+}
+
+// ── Sidebar ──
+function renderSidebar() {
+  const el = document.getElementById('sidebarLog');
+  if (!sessionLog.length) {
+    el.innerHTML = '<p class="sidebar-empty">No entries yet. Start logging!</p>';
+    return;
+  }
+  const recent = sessionLog.slice().reverse().slice(0, 50);
+  el.innerHTML = recent.map(e => {
+    const g = GOALS.find(x => x.id === e.goalId);
+    if (!g) return '';
+    const t = new Date(e.timestamp);
+    const timeStr = t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' +
+                    t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return `<div class="log-entry">
+      <div class="log-name">${g.name}</div>
+      <div class="log-detail">+${e.amount}${g.unit ? ' ' + g.unit : ''}</div>
+      <div class="log-time">${timeStr}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Modal ──
+function openModal(goalId) {
+  activeGoalId = goalId;
+  const g = GOALS.find(x => x.id === goalId);
+  document.getElementById('modalTitle').textContent = g.name;
+  document.getElementById('modalCat').textContent = g.category;
+  updateModalProgress();
+
+  // Quick add buttons
+  const qa = document.getElementById('quickAdds');
+  const amounts = getQuickAmounts(g);
+  qa.innerHTML = amounts.map(a => `<button data-amt="${a}">+${a}${g.unit ? ' ' + g.unit : ''}</button>`).join('');
+  qa.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => addAmount(goalId, parseFloat(btn.dataset.amt)));
+  });
+
+  document.getElementById('customInput').value = '';
+  renderSessionHistory(goalId);
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function getQuickAmounts(g) {
+  if (['mi'].includes(g.unit)) return [1, 2, 5, 10];
+  if (['min', 'sec'].includes(g.unit)) return [5, 10, 20, 40];
+  if (g.unit === 'mph') return [1, 5, 10, 40];
+  if (g.unit === '') return [1, 2, 5, 10];
+  return [1, 2, 5, 10];
+}
+
+function updateModalProgress() {
+  const g = GOALS.find(x => x.id === activeGoalId);
+  const val = state[g.id] || 0;
+  const pct = Math.min(100, (val / g.target) * 100);
+  document.getElementById('modalBar').style.width = pct + '%';
+  document.getElementById('modalTally').textContent = `${formatVal(val)} / ${g.target}${g.unit ? ' ' + g.unit : ''}`;
+}
+
+function addAmount(goalId, amount) {
+  const g = GOALS.find(x => x.id === goalId);
+  const wasDone = (state[goalId] || 0) >= g.target;
+  state[goalId] = (state[goalId] || 0) + amount;
+  sessionLog.push({ goalId, amount, timestamp: new Date().toISOString() });
+  const nowDone = state[goalId] >= g.target;
+  if (!wasDone && nowDone) confetti();
+  scheduleSave();
+  render();
+  if (activeGoalId === goalId) {
+    updateModalProgress();
+    renderSessionHistory(goalId);
+  }
+}
+
+function renderSessionHistory(goalId) {
+  const el = document.getElementById('sessionHistory');
+  const entries = sessionLog.filter(e => e.goalId === goalId).reverse();
+  const g = GOALS.find(x => x.id === goalId);
+  if (!entries.length) {
+    el.innerHTML = '<p style="color:var(--text3);font-size:0.85rem;">No entries yet.</p>';
+    return;
+  }
+  el.innerHTML = entries.map((e, i) => {
+    const realIdx = sessionLog.length - 1 - sessionLog.slice().reverse().findIndex(
+      x => x === e
+    );
+    const t = new Date(e.timestamp);
+    const timeStr = t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' +
+                    t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return `<div class="session-item">
+      <span class="amt">+${e.amount}${g.unit ? ' ' + g.unit : ''}</span>
+      <span class="ts">${timeStr}</span>
+      <button class="del-btn" data-idx="${realIdx}">&times;</button>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('.del-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.idx);
+      const entry = sessionLog[idx];
+      state[entry.goalId] = Math.max(0, (state[entry.goalId] || 0) - entry.amount);
+      sessionLog.splice(idx, 1);
+      scheduleSave();
+      render();
+      updateModalProgress();
+      renderSessionHistory(goalId);
+    });
+  });
+}
+
+// Close modal
+document.getElementById('modalClose').addEventListener('click', () => {
+  document.getElementById('modalOverlay').classList.remove('open');
+  activeGoalId = null;
+});
+document.getElementById('modalOverlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) {
+    e.currentTarget.classList.remove('open');
+    activeGoalId = null;
+  }
+});
+
+// Custom add
+document.getElementById('customAddBtn').addEventListener('click', () => {
+  const val = parseFloat(document.getElementById('customInput').value);
+  if (val > 0 && activeGoalId) addAmount(activeGoalId, val);
+  document.getElementById('customInput').value = '';
+});
+document.getElementById('customInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('customAddBtn').click();
+});
+
+// Reset
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!activeGoalId) return;
+  if (!confirm('Reset this goal to 0? This removes all session entries for it.')) return;
+  state[activeGoalId] = 0;
+  sessionLog = sessionLog.filter(e => e.goalId !== activeGoalId);
+  scheduleSave();
+  render();
+  updateModalProgress();
+  renderSessionHistory(activeGoalId);
+});
+
+// ── Filters ──
+document.querySelectorAll('.filters button[data-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filters button[data-filter]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    render();
+  });
+});
+
+// ── Import ──
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('importOverlay').classList.add('open');
+});
+document.getElementById('importCancel').addEventListener('click', () => {
+  document.getElementById('importOverlay').classList.remove('open');
+});
+document.getElementById('importOverlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+});
+document.getElementById('importGo').addEventListener('click', () => {
+  const code = document.getElementById('importCode').value.trim();
+  if (!code) return;
+  try {
+    const decoded = JSON.parse(decodeURIComponent(escape(atob(code))));
+    if (decoded.s) {
+      // Merge imported state
+      Object.keys(decoded.s).forEach(k => {
+        const id = parseInt(k);
+        if (!isNaN(id) && GOALS.find(g => g.id === id)) {
+          state[id] = decoded.s[k];
+        }
+      });
+    }
+    if (decoded.l && Array.isArray(decoded.l)) {
+      sessionLog = decoded.l.concat(sessionLog);
+    }
+    scheduleSave();
+    render();
+    document.getElementById('importOverlay').classList.remove('open');
+    document.getElementById('importCode').value = '';
+    alert('Import successful!');
+  } catch (e) {
+    alert('Invalid save code. Please check and try again.');
+  }
+});
+
+// ── Confetti ──
+function confetti() {
+  const colors = ['#e8622a', '#f5a623', '#5dbd7e', '#4fc3f7', '#e84040', '#fff'];
+  for (let i = 0; i < 40; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'confetti-piece';
+    dot.style.background = colors[Math.floor(Math.random() * colors.length)];
+    dot.style.left = (Math.random() * 100) + 'vw';
+    dot.style.top = (Math.random() * 40 + 10) + 'vh';
+    dot.style.animationDelay = (Math.random() * 0.5) + 's';
+    dot.style.width = (6 + Math.random() * 6) + 'px';
+    dot.style.height = dot.style.width;
+    document.body.appendChild(dot);
+    setTimeout(() => dot.remove(), 1700);
+  }
+}
+
+// ── Boot ──
+loadData();
+</script>
+</body>
+</html>
